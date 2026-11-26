@@ -13,6 +13,7 @@ import CommunityMapPage from './pages/CommunityMapPage';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 import PrivacyPage from './pages/PrivacyPage';
+import { getCachedUserLocation } from './services/mapConfig';
 import './styles/civicpilot.css';
 
 function ScrollToTop() {
@@ -52,8 +53,14 @@ function AppShell() {
         location: job.location,
         locality: job.locality || 'Neighbourhood Report',
         status: 'Queued (New)',
-        lat: typeof job.lat === 'number' ? job.lat : 47.6085,
-        lng: typeof job.lng === 'number' ? job.lng : -122.3345,
+        lat:
+          typeof job.lat === 'number'
+            ? job.lat
+            : getCachedUserLocation()?.lat ?? 12.9716,
+        lng:
+          typeof job.lng === 'number'
+            ? job.lng
+            : getCachedUserLocation()?.lng ?? 77.5946,
         isCluster: false,
         reportCount: 1,
         reportedAgo: 'Just now',

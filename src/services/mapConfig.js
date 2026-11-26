@@ -28,9 +28,9 @@ export const MAP_CONFIG = {
     ],
   },
   defaultCenter: {
-    lng: -122.3321,
-    lat: 47.6062,
-    zoom: 12.6,
+    lng: 77.5946,
+    lat: 12.9716,
+    zoom: 12.2,
   },
   geocoderBaseUrl:
     import.meta.env.VITE_GEOCODER_BASE_URL?.trim() ||
