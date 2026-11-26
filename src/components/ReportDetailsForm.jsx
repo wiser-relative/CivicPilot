@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
   MapPin,
   Maximize2,
   RefreshCw,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import ImagePreviewModal from './ui/ImagePreviewModal';
@@ -231,8 +231,8 @@ export default function ReportDetailsForm({
               You will review and approve the draft before anything is queued.
             </span>
             <button type="submit" className="cp-btn cp-btn-primary cp-btn-lg">
-              <Sparkles size={15} strokeWidth={2} />
-              <span>Analyze &amp; Draft Report</span>
+              <span>Prepare Complaint Draft</span>
+              <ArrowRight size={15} strokeWidth={2} />
             </button>
           </div>
         </form>

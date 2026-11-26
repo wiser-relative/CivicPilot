@@ -6,21 +6,22 @@ import {
   AlertTriangle,
   ArrowRight,
   Clock,
-  Crosshair,
   Droplets,
   Filter,
-  Layers,
   Lightbulb,
   List,
+  Loader2,
   LocateFixed,
   Map as MapIcon,
   MapPin,
   Minus,
   Plus,
+  Scan,
   Search,
-  Sparkles,
+  ShieldCheck,
   Trash2,
   Trees,
+  Users,
   X,
 } from 'lucide-react';
 import BaseMapView from './map/BaseMapView';
@@ -28,12 +29,12 @@ import { ISSUE_CATEGORIES, ISSUE_STATUSES, MAP_ISSUES } from '../data/mapIssues'
 import { MAP_CONFIG } from '../services/mapConfig';
 import { searchPlaces } from '../services/geocodingService';
 
-const CATEGORY_ICONS = {
-  roads: AlertTriangle,
-  lighting: Lightbulb,
-  sanitation: Trash2,
-  parks: Trees,
-  water: Droplets,
+const CATEGORY_META = {
+  roads: { label: 'Roads', color: '#b45309', bg: '#fef3c7', text: '#92400e', icon: AlertTriangle },
+  lighting: { label: 'Streetlights', color: '#1d4ed8', bg: '#dbeafe', text: '#1e40af', icon: Lightbulb },
+  sanitation: { label: 'Sanitation', color: '#6b4f3a', bg: '#f3ede8', text: '#573f2d', icon: Trash2 },
+  parks: { label: 'Parks', color: '#15803d', bg: '#dcfce7', text: '#166534', icon: Trees },
+  water: { label: 'Water', color: '#0f766e', bg: '#ccfbf1', text: '#115e59', icon: Droplets },
 };
 
 // Crisp 14x14 Lucide-aligned SVG paths for MapLibre DOM markers
@@ -56,9 +57,25 @@ const DATE_FILTERS = [
   { id: '7d', label: 'Last 7 days' },
 ];
 
+function getStatusPillClass(status) {
+  switch (status) {
+    case 'Prioritized':
+      return 'cp-pill-danger';
+    case 'Dispatched':
+    case 'Scheduled':
+      return 'cp-pill-accent';
+    case 'Clustered':
+      return 'cp-pill-warning';
+    case 'Queued (New)':
+      return 'cp-pill-success';
+    default:
+      return 'cp-pill-neutral';
+  }
+}
+
 /**
  * Groups markers purely by screen-pixel proximity when zoomed out,
- * keeping visual proximity distinct from AI-confirmed duplicate reports.
+ * keeping area zoom groups visually distinct from multi-report hotspots.
  */
 function buildProximityClusters(issues, map, zoomLevel) {
   if (!map || zoomLevel >= 12.3 || issues.length <= 1) {
@@ -133,6 +150,7 @@ export default function CommunityMap({ extraIssues = [] }) {
   const [mapInstance, setMapInstance] = useState(null);
   const [zoomLevel, setZoomLevel] = useState(MAP_CONFIG.defaultCenter.zoom);
   const [locatingUser, setLocatingUser] = useState(false);
+  const [userCentered, setUserCentered] = useState(false);
   const [mapNotice, setMapNotice] = useState('');
 
   const markersRef = useRef([]);
@@ -177,8 +195,8 @@ export default function CommunityMap({ extraIssues = [] }) {
       (sum, item) => sum + item.reportCount,
       0
     );
-    const clusterCount = filteredIssues.filter((item) => item.isCluster).length;
-    return { totalReports, clusterCount, pinCount: filteredIssues.length };
+    const hotspotCount = filteredIssues.filter((item) => item.isCluster).length;
+    return { totalReports, hotspotCount, issueCount: filteredIssues.length };
   }, [filteredIssues]);
 
   const hasActiveFilters =
@@ -228,7 +246,7 @@ export default function CommunityMap({ extraIssues = [] }) {
     return () => clearTimeout(timer);
   }, [searchQuery, mapInstance]);
 
-  // Listen to zoomend on MapLibre so proximity clusters update cleanly
+  // Listen to zoomend on MapLibre so proximity groups update cleanly
   useEffect(() => {
     if (!mapInstance) return;
     const handleZoomEnd = () => {
@@ -256,6 +274,7 @@ export default function CommunityMap({ extraIssues = [] }) {
   const handleSelectIssue = useCallback(
     (issue, { panMap = true } = {}) => {
       setSelectedId(issue.id);
+      setUserCentered(false);
       if (panMap && mapInstance && typeof issue.lat === 'number') {
         mapInstance.flyTo({
           center: [issue.lng, issue.lat],
@@ -286,11 +305,11 @@ export default function CommunityMap({ extraIssues = [] }) {
         el.className = 'cp-gl-proximity-marker';
         el.setAttribute(
           'aria-label',
-          `${node.items.length} nearby reports in this area. Click to zoom in.`
+          `${node.items.length} nearby issues in this area. Click to zoom in.`
         );
         el.innerHTML = `
           <span class="cp-gl-prox-count">${node.items.length}</span>
-          <span class="cp-gl-marker-tip">${node.items.length} nearby reports · Zoom in</span>
+          <span class="cp-gl-marker-tip">${node.items.length} issues nearby · Click to zoom in</span>
         `;
         el.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -311,15 +330,16 @@ export default function CommunityMap({ extraIssues = [] }) {
       const { issue } = node;
       const isSelected = selectedIssue?.id === issue.id;
       const svgPath = MARKER_SVG_PATHS[issue.category] || MARKER_SVG_PATHS.roads;
+      const catInfo = CATEGORY_META[issue.category] || CATEGORY_META.roads;
 
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `cp-gl-marker is-cat-${issue.category} ${
-        issue.isCluster ? 'is-ai-cluster' : 'is-single'
+        issue.isCluster ? 'is-hotspot' : 'is-single'
       } ${isSelected ? 'is-selected' : ''}`;
       el.setAttribute(
         'aria-label',
-        `${issue.title} (${issue.reportCount} ${
+        `${catInfo.label}: ${issue.title} (${issue.reportCount} ${
           issue.reportCount === 1 ? 'report' : 'reports'
         })`
       );
@@ -327,10 +347,12 @@ export default function CommunityMap({ extraIssues = [] }) {
       el.innerHTML = `
         ${issue.isCluster ? '<span class="cp-gl-cluster-ring" aria-hidden="true"></span>' : ''}
         <span class="cp-gl-marker-core">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svgPath}</svg>
-          ${issue.isCluster ? `<span class="cp-gl-cluster-num">×${issue.reportCount}</span>` : ''}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${svgPath}</svg>
+          ${issue.isCluster ? `<span class="cp-gl-cluster-num">${issue.reportCount}</span>` : ''}
         </span>
-        <span class="cp-gl-marker-tip">${issue.title}</span>
+        <span class="cp-gl-marker-tip">
+          <strong>${catInfo.label}</strong> · ${issue.title}
+        </span>
       `;
 
       el.addEventListener('click', (e) => {
@@ -368,6 +390,8 @@ export default function CommunityMap({ extraIssues = [] }) {
 
   const handleFitVisibleReports = () => {
     if (!mapInstance) return;
+    setUserCentered(false);
+    setMapNotice('');
     const pts = filteredIssues.filter(
       (i) => typeof i.lat === 'number' && typeof i.lng === 'number'
     );
@@ -394,7 +418,7 @@ export default function CommunityMap({ extraIssues = [] }) {
 
   const handleCenterOnUser = () => {
     if (!navigator.geolocation) {
-      setMapNotice('Geolocation is not available in this browser.');
+      setMapNotice('Location services are not available in this browser.');
       return;
     }
     setLocatingUser(true);
@@ -403,13 +427,21 @@ export default function CommunityMap({ extraIssues = [] }) {
       (pos) => {
         const { latitude, longitude } = pos.coords;
         setLocatingUser(false);
+        setUserCentered(true);
+        setMapNotice('Centered on your current location');
+        setMobileView('map');
         if (mapInstance) {
           if (!userMarkerRef.current) {
-            const dot = document.createElement('div');
-            dot.className = 'cp-user-loc-dot';
-            dot.title = 'Your current position (private)';
+            const wrap = document.createElement('div');
+            wrap.className = 'cp-user-loc-wrap';
+            wrap.title = 'Your current location';
+            wrap.innerHTML = `
+              <span class="cp-user-loc-pulse" aria-hidden="true"></span>
+              <span class="cp-user-loc-dot"></span>
+              <span class="cp-user-loc-label">You</span>
+            `;
             userMarkerRef.current = new Marker({
-              element: dot,
+              element: wrap,
               anchor: 'center',
             })
               .setLngLat([longitude, latitude])
@@ -419,16 +451,21 @@ export default function CommunityMap({ extraIssues = [] }) {
           }
           mapInstance.flyTo({
             center: [longitude, latitude],
-            zoom: 14.2,
-            duration: 550,
+            zoom: 14.5,
+            duration: 600,
           });
         }
       },
-      () => {
+      (err) => {
         setLocatingUser(false);
-        setMapNotice('Location permission declined. Map position unchanged.');
+        setUserCentered(false);
+        if (err?.code === 1) {
+          setMapNotice('Location permission declined. Allow location access in your browser to jump here.');
+        } else {
+          setMapNotice('Could not determine your current location right now.');
+        }
       },
-      { enableHighAccuracy: false, timeout: 6000 }
+      { enableHighAccuracy: true, timeout: 7000 }
     );
   };
 
@@ -442,6 +479,7 @@ export default function CommunityMap({ extraIssues = [] }) {
 
   const handleJumpToPlace = (place) => {
     setPlaceSuggestions([]);
+    setUserCentered(false);
     if (mapInstance) {
       mapInstance.flyTo({
         center: [place.lng, place.lat],
@@ -452,9 +490,10 @@ export default function CommunityMap({ extraIssues = [] }) {
     setMobileView('map');
   };
 
-  const SelectedCatIcon = selectedIssue
-    ? CATEGORY_ICONS[selectedIssue.category] || MapPin
-    : MapPin;
+  const SelectedCatMeta = selectedIssue
+    ? CATEGORY_META[selectedIssue.category] || CATEGORY_META.roads
+    : null;
+  const SelectedCatIcon = SelectedCatMeta?.icon || MapPin;
 
   return (
     <section id="community-map" className="cp-map-page cp-anim-page">
@@ -463,26 +502,24 @@ export default function CommunityMap({ extraIssues = [] }) {
         <div className="cp-map-header">
           <div>
             <div className="cp-section-kicker">Community Map</div>
-            <h1 className="cp-map-title">
-              Neighbourhood issues &amp; AI duplicate clusters
-            </h1>
+            <h1 className="cp-map-title">Active neighbourhood reports</h1>
             <p className="cp-map-subtitle">
-              Public locations are generalized to block precision. Explore verified reports and merged duplicates.
+              See reported street, lighting, sanitation, and drainage issues across the area. Locations are rounded to the nearest block.
             </p>
           </div>
 
           <div className="cp-map-header-right">
             <div className="cp-map-stats cp-tabular">
               <span>
-                <strong>{stats.totalReports}</strong> reports
+                <strong>{stats.totalReports}</strong> resident reports
               </span>
               <span className="cp-map-stat-sep" aria-hidden="true" />
               <span>
-                <strong>{stats.pinCount}</strong> pins
+                <strong>{stats.issueCount}</strong> active issues
               </span>
               <span className="cp-map-stat-sep" aria-hidden="true" />
               <span>
-                <strong>{stats.clusterCount}</strong> AI clusters
+                <strong>{stats.hotspotCount}</strong> multi-report hotspots
               </span>
             </div>
 
@@ -514,24 +551,42 @@ export default function CommunityMap({ extraIssues = [] }) {
               onClick={() => setMobileView('list')}
             >
               <List size={13} strokeWidth={2} />
-              <span>List ({filteredIssues.length})</span>
+              <span>Issues ({filteredIssues.length})</span>
             </button>
           </div>
 
-          <button
-            type="button"
-            className={`cp-btn cp-btn-secondary cp-btn-sm ${
-              mobileFiltersOpen ? 'is-active' : ''
-            }`}
-            onClick={() => setMobileFiltersOpen((prev) => !prev)}
-            aria-expanded={mobileFiltersOpen}
-          >
-            <Filter size={13} strokeWidth={2} />
-            <span>Filters</span>
-          </button>
+          <div className="cp-map-mobile-actions">
+            <button
+              type="button"
+              className={`cp-btn cp-btn-secondary cp-btn-sm ${
+                userCentered ? 'is-active' : ''
+              }`}
+              onClick={handleCenterOnUser}
+              disabled={locatingUser}
+            >
+              {locatingUser ? (
+                <Loader2 size={13} strokeWidth={2} className="cp-spin" />
+              ) : (
+                <LocateFixed size={13} strokeWidth={2} />
+              )}
+              <span>My Location</span>
+            </button>
+
+            <button
+              type="button"
+              className={`cp-btn cp-btn-secondary cp-btn-sm ${
+                mobileFiltersOpen ? 'is-active' : ''
+              }`}
+              onClick={() => setMobileFiltersOpen((prev) => !prev)}
+              aria-expanded={mobileFiltersOpen}
+            >
+              <Filter size={13} strokeWidth={2} />
+              <span>Filters</span>
+            </button>
+          </div>
         </div>
 
-        {/* Category & Attribute Filter Strip */}
+        {/* Category Color Key & Attribute Filter Strip */}
         <div
           className={`cp-map-filter-strip ${
             mobileFiltersOpen ? 'is-mobile-open' : ''
@@ -548,6 +603,7 @@ export default function CommunityMap({ extraIssues = [] }) {
                   ? allIssues.length
                   : allIssues.filter((i) => i.category === category.id).length;
               const isActive = activeCategory === category.id;
+              const catMeta = CATEGORY_META[category.id];
               return (
                 <button
                   key={category.id}
@@ -557,6 +613,13 @@ export default function CommunityMap({ extraIssues = [] }) {
                   className={`cp-filter-chip ${isActive ? 'is-active' : ''}`}
                   onClick={() => setActiveCategory(category.id)}
                 >
+                  {catMeta && (
+                    <span
+                      className="cp-filter-swatch"
+                      style={{ backgroundColor: catMeta.color }}
+                      aria-hidden="true"
+                    />
+                  )}
                   <span>{category.label}</span>
                   <span className="cp-filter-count cp-tabular">{count}</span>
                 </button>
@@ -618,19 +681,18 @@ export default function CommunityMap({ extraIssues = [] }) {
             mobileView === 'list' ? 'is-mobile-list' : 'is-mobile-map'
           }`}
         >
-          {/* Left Sidebar: Search, Inspector Detail & Synchronized List */}
+          {/* Left Sidebar: Search & Scannable Issue Directory */}
           <aside
             className="cp-map-sidebar"
-            aria-label="Issue search, details, and list"
+            aria-label="Issue search and directory"
           >
-            {/* Search Reports & Places */}
             <div className="cp-map-sidebar-search">
               <div className="cp-input-icon-wrap">
                 <Search size={14} strokeWidth={2} />
                 <input
                   type="text"
                   className="cp-input cp-input-has-icon"
-                  placeholder="Search reports, street, or locality…"
+                  placeholder="Search issue, street, or neighbourhood…"
                   value={searchQuery}
                   onChange={(e) => handleSearchChange(e.target.value)}
                   aria-label="Search community reports or places"
@@ -670,91 +732,14 @@ export default function CommunityMap({ extraIssues = [] }) {
               )}
             </div>
 
-            {/* Selected Issue Detail Panel (Desktop Sidebar) */}
-            {selectedIssue && (
-              <div
-                className="cp-map-inspector-detail cp-anim-fade"
-                role="region"
-                aria-label="Selected issue details"
-              >
-                <div className="cp-inspector-top">
-                  <div className="cp-inspector-badges">
-                    <span className="cp-pill cp-pill-accent">
-                      <SelectedCatIcon size={11} strokeWidth={2.1} />
-                      <span>{selectedIssue.categoryLabel}</span>
-                    </span>
-                    <span
-                      className={`cp-pill ${
-                        selectedIssue.isCluster
-                          ? 'cp-pill-warning'
-                          : 'cp-pill-neutral'
-                      }`}
-                    >
-                      {selectedIssue.status}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="cp-icon-close-btn"
-                    onClick={() => setSelectedId(null)}
-                    aria-label="Close issue details"
-                  >
-                    <X size={15} strokeWidth={2} />
-                  </button>
-                </div>
-
-                <h2 className="cp-inspector-title">{selectedIssue.title}</h2>
-
-                <div className="cp-inspector-meta">
-                  <span>
-                    <MapPin size={13} strokeWidth={2} />
-                    {selectedIssue.location}
-                  </span>
-                  <span>
-                    <Clock size={13} strokeWidth={2} />
-                    {selectedIssue.reportedAgo}
-                  </span>
-                </div>
-
-                <p className="cp-inspector-summary">{selectedIssue.summary}</p>
-
-                <div className="cp-inspector-ai-strip">
-                  <div className="cp-inspector-ai-left">
-                    <Sparkles size={13} strokeWidth={2} />
-                    <span>
-                      {selectedIssue.isCluster
-                        ? `${selectedIssue.reportCount} AI-merged duplicates`
-                        : 'Single verified report'}
-                    </span>
-                  </div>
-                  <span className="cp-inspector-conf cp-tabular">
-                    {selectedIssue.aiConfidence} match
-                  </span>
-                </div>
-
-                <div className="cp-inspector-actions">
-                  <button
-                    type="button"
-                    className="cp-btn cp-btn-secondary cp-btn-sm"
-                    onClick={() => setDetailModalIssue(selectedIssue)}
-                  >
-                    View full report
-                  </button>
-                  <Link to="/" className="cp-btn cp-btn-ghost cp-btn-sm">
-                    Report nearby
-                  </Link>
-                </div>
-              </div>
-            )}
-
             <div className="cp-map-sidebar-head">
-              <span>Reports in view</span>
+              <span>Reported Issues</span>
               <span className="cp-map-sidebar-count cp-tabular">
-                {filteredIssues.length} matching
+                {filteredIssues.length} shown
               </span>
             </div>
 
-            {/* Synchronized Issue List */}
+            {/* Readable Issue Directory */}
             <div className="cp-issue-list" role="list">
               {filteredIssues.length === 0 ? (
                 <div className="cp-empty-list">
@@ -770,6 +755,7 @@ export default function CommunityMap({ extraIssues = [] }) {
               ) : (
                 filteredIssues.map((issue) => {
                   const isSelected = selectedIssue?.id === issue.id;
+                  const catInfo = CATEGORY_META[issue.category] || CATEGORY_META.roads;
                   return (
                     <button
                       key={issue.id}
@@ -781,24 +767,46 @@ export default function CommunityMap({ extraIssues = [] }) {
                         setMobileView('map');
                       }}
                     >
-                      <div className="cp-issue-row-main">
-                        <span className="cp-issue-row-title">{issue.title}</span>
-                        <span className="cp-issue-row-sub">
-                          {issue.location} · {issue.reportedAgo}
+                      <div className="cp-issue-row-top">
+                        <span
+                          className="cp-issue-cat-tag"
+                          style={{
+                            color: catInfo.text,
+                            backgroundColor: catInfo.bg,
+                          }}
+                        >
+                          <span
+                            className="cp-issue-cat-dot"
+                            style={{ backgroundColor: catInfo.color }}
+                          />
+                          <span>{catInfo.label}</span>
+                        </span>
+
+                        <span className={`cp-pill cp-pill-compact ${getStatusPillClass(issue.status)}`}>
+                          {issue.status}
                         </span>
                       </div>
-                      <span
-                        className={`cp-issue-row-badge ${
-                          issue.isCluster ? 'is-cluster' : ''
-                        }`}
-                        title={
-                          issue.isCluster
-                            ? `${issue.reportCount} AI-confirmed duplicate reports`
-                            : 'Single report'
-                        }
-                      >
-                        {issue.isCluster ? `×${issue.reportCount}` : '1'}
-                      </span>
+
+                      <div className="cp-issue-row-title">{issue.title}</div>
+
+                      <div className="cp-issue-row-footer">
+                        <span className="cp-issue-row-sub">
+                          <MapPin size={11} strokeWidth={2} />
+                          <span>{issue.locality || issue.location}</span>
+                          <span>·</span>
+                          <span>{issue.reportedAgo}</span>
+                        </span>
+
+                        <span
+                          className={`cp-issue-row-badge cp-tabular ${
+                            issue.isCluster ? 'is-cluster' : ''
+                          }`}
+                        >
+                          {issue.reportCount === 1
+                            ? '1 report'
+                            : `${issue.reportCount} reports`}
+                        </span>
+                      </div>
                     </button>
                   );
                 })
@@ -815,60 +823,155 @@ export default function CommunityMap({ extraIssues = [] }) {
                 ariaLabel="Community civic issues map"
               />
 
-              {/* Top-left Status & Privacy Pill */}
-              <div className="cp-map-zoom-tag cp-tabular">
-                <span>Zoom {Math.round((zoomLevel / 13) * 100)}%</span>
-                {mapNotice && (
-                  <>
-                    <span>·</span>
-                    <span>{mapNotice}</span>
-                  </>
+              {/* Top-left Status & Location Banner */}
+              <div className="cp-map-overlay-top-left">
+                <div className="cp-map-zoom-tag cp-tabular">
+                  <span>Zoom {Math.round((zoomLevel / 13) * 100)}%</span>
+                  {mapNotice && (
+                    <>
+                      <span>·</span>
+                      <span>{mapNotice}</span>
+                    </>
+                  )}
+                </div>
+
+                {userCentered && (
+                  <button
+                    type="button"
+                    className="cp-map-reset-chip cp-anim-fade"
+                    onClick={handleFitVisibleReports}
+                  >
+                    <Scan size={12} strokeWidth={2} />
+                    <span>Show all reports</span>
+                  </button>
                 )}
               </div>
 
-              {/* Top-right Map Controls */}
-              <div className="cp-map-controls" aria-label="Map controls">
+              {/* Top-right Map Controls + Prominent My Location Button */}
+              <div className="cp-map-top-right-stack">
                 <button
                   type="button"
-                  className="cp-map-ctrl-btn"
-                  onClick={() => mapInstance?.zoomIn({ duration: 220 })}
-                  aria-label="Zoom in"
-                  title="Zoom in"
-                >
-                  <Plus size={15} strokeWidth={2} />
-                </button>
-                <button
-                  type="button"
-                  className="cp-map-ctrl-btn"
-                  onClick={() => mapInstance?.zoomOut({ duration: 220 })}
-                  aria-label="Zoom out"
-                  title="Zoom out"
-                >
-                  <Minus size={15} strokeWidth={2} />
-                </button>
-                <button
-                  type="button"
-                  className="cp-map-ctrl-btn"
-                  onClick={handleFitVisibleReports}
-                  aria-label="Recenter on visible reports"
-                  title="Fit all reports"
-                >
-                  <Crosshair size={14} strokeWidth={2} />
-                </button>
-                <button
-                  type="button"
-                  className="cp-map-ctrl-btn"
+                  className={`cp-map-locate-pill ${userCentered ? 'is-active' : ''}`}
                   onClick={handleCenterOnUser}
                   disabled={locatingUser}
-                  aria-label="Center map on my location"
-                  title="My location"
+                  aria-label="Go to my current location"
+                  title="Jump to your current GPS location"
                 >
-                  <LocateFixed size={14} strokeWidth={2} />
+                  {locatingUser ? (
+                    <Loader2 size={14} strokeWidth={2} className="cp-spin" />
+                  ) : (
+                    <LocateFixed size={14} strokeWidth={2} />
+                  )}
+                  <span>{locatingUser ? 'Locating…' : 'My Location'}</span>
                 </button>
+
+                <div className="cp-map-controls-inline" aria-label="Map zoom controls">
+                  <button
+                    type="button"
+                    className="cp-map-ctrl-btn"
+                    onClick={() => mapInstance?.zoomIn({ duration: 220 })}
+                    aria-label="Zoom in"
+                    title="Zoom in"
+                  >
+                    <Plus size={15} strokeWidth={2} />
+                  </button>
+                  <button
+                    type="button"
+                    className="cp-map-ctrl-btn"
+                    onClick={() => mapInstance?.zoomOut({ duration: 220 })}
+                    aria-label="Zoom out"
+                    title="Zoom out"
+                  >
+                    <Minus size={15} strokeWidth={2} />
+                  </button>
+                  <button
+                    type="button"
+                    className="cp-map-ctrl-btn"
+                    onClick={handleFitVisibleReports}
+                    aria-label="Fit all visible reports"
+                    title="Fit all reports"
+                  >
+                    <Scan size={14} strokeWidth={2} />
+                  </button>
+                </div>
               </div>
 
+              {/* Floating Selected Issue Card (Desktop) */}
+              {selectedIssue && SelectedCatMeta && (
+                <div
+                  key={selectedIssue.id}
+                  className="cp-map-floating-card cp-anim-slide-up"
+                  role="region"
+                  aria-label="Selected issue summary"
+                >
+                  <div className="cp-inspector-top">
+                    <div className="cp-inspector-badges">
+                      <span
+                        className="cp-pill"
+                        style={{
+                          backgroundColor: SelectedCatMeta.bg,
+                          color: SelectedCatMeta.text,
+                          borderColor: 'transparent',
+                        }}
+                      >
+                        <SelectedCatIcon size={11} strokeWidth={2.2} />
+                        <span>{selectedIssue.categoryLabel}</span>
+                      </span>
+                      <span className={`cp-pill ${getStatusPillClass(selectedIssue.status)}`}>
+                        {selectedIssue.status}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="cp-icon-close-btn"
+                      onClick={() => setSelectedId(null)}
+                      aria-label="Close issue card"
+                    >
+                      <X size={15} strokeWidth={2} />
+                    </button>
+                  </div>
+
+                  <h2 className="cp-map-card-title">{selectedIssue.title}</h2>
+
+                  <div className="cp-inspector-meta">
+                    <span>
+                      <MapPin size={13} strokeWidth={2} />
+                      {selectedIssue.location}
+                    </span>
+                    <span>
+                      <Clock size={13} strokeWidth={2} />
+                      {selectedIssue.reportedAgo}
+                    </span>
+                  </div>
+
+                  <p className="cp-map-card-summary">{selectedIssue.summary}</p>
+
+                  <div className="cp-map-card-footer">
+                    <span className="cp-map-card-reporters">
+                      <Users size={13} strokeWidth={2} />
+                      <span>
+                        {selectedIssue.reportCount === 1
+                          ? '1 resident report'
+                          : `${selectedIssue.reportCount} residents reported`}
+                      </span>
+                    </span>
+
+                    <div className="cp-map-card-btns">
+                      <button
+                        type="button"
+                        className="cp-btn cp-btn-primary cp-btn-sm"
+                        onClick={() => setDetailModalIssue(selectedIssue)}
+                      >
+                        Full Details
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Mobile Bottom Sheet for Selected Issue */}
-              {selectedIssue && (
+              {selectedIssue && SelectedCatMeta && (
                 <div
                   className="cp-mobile-bottom-sheet cp-anim-slide-up"
                   role="region"
@@ -876,10 +979,17 @@ export default function CommunityMap({ extraIssues = [] }) {
                 >
                   <div className="cp-inspector-top">
                     <div className="cp-inspector-badges">
-                      <span className="cp-pill cp-pill-accent">
+                      <span
+                        className="cp-pill"
+                        style={{
+                          backgroundColor: SelectedCatMeta.bg,
+                          color: SelectedCatMeta.text,
+                          borderColor: 'transparent',
+                        }}
+                      >
                         {selectedIssue.categoryLabel}
                       </span>
-                      <span className="cp-pill cp-pill-neutral">
+                      <span className={`cp-pill ${getStatusPillClass(selectedIssue.status)}`}>
                         {selectedIssue.status}
                       </span>
                     </div>
@@ -899,9 +1009,9 @@ export default function CommunityMap({ extraIssues = [] }) {
                       {selectedIssue.location}
                     </span>
                     <span>
-                      {selectedIssue.isCluster
-                        ? `×${selectedIssue.reportCount} AI merged`
-                        : 'Single report'}
+                      {selectedIssue.reportCount === 1
+                        ? '1 report'
+                        : `${selectedIssue.reportCount} reports`}
                     </span>
                   </div>
                   <div className="cp-inspector-actions">
@@ -917,26 +1027,26 @@ export default function CommunityMap({ extraIssues = [] }) {
               )}
             </div>
 
-            {/* Distinct Legend Distinguishing Single, AI Duplicate Cluster, & Visual Proximity */}
+            {/* Clear Plain-English Map Key */}
             <div className="cp-map-legend">
               <div className="cp-legend-items">
                 <div className="cp-legend-item">
                   <span className="cp-legend-dot cp-legend-single" />
-                  <span>Single Report</span>
+                  <span>Pin color = Issue category</span>
                 </div>
                 <div className="cp-legend-item">
-                  <span className="cp-legend-dot cp-legend-cluster" />
-                  <span>AI-Confirmed Duplicate Cluster (×N)</span>
+                  <span className="cp-legend-pill cp-tabular">7</span>
+                  <span>Number badge = Multiple neighbour reports</span>
                 </div>
                 <div className="cp-legend-item">
                   <span className="cp-legend-dot cp-legend-proximity" />
-                  <span>Nearby Proximity Group (Zoom to expand)</span>
+                  <span>Dashed circle = Area group (click to zoom)</span>
                 </div>
               </div>
 
               <span className="cp-legend-note">
-                <Layers size={12} strokeWidth={2} style={{ verticalAlign: '-2px', marginRight: 5 }} />
-                Block-level privacy coordinates
+                <ShieldCheck size={12} strokeWidth={2} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+                Block-level privacy locations
               </span>
             </div>
           </div>
@@ -974,11 +1084,8 @@ export default function CommunityMap({ extraIssues = [] }) {
                   <span className="cp-pill cp-pill-accent">
                     {detailModalIssue.categoryLabel}
                   </span>
-                  <span className="cp-pill cp-pill-neutral">
+                  <span className={`cp-pill ${getStatusPillClass(detailModalIssue.status)}`}>
                     {detailModalIssue.status}
-                  </span>
-                  <span className="cp-pill cp-pill-success">
-                    {detailModalIssue.aiConfidence} AI match
                   </span>
                 </div>
 
@@ -995,22 +1102,22 @@ export default function CommunityMap({ extraIssues = [] }) {
 
                 <div className="cp-kv-list" style={{ marginBottom: 18 }}>
                   <div className="cp-kv-row">
-                    <span className="cp-kv-key">Deduplication</span>
+                    <span className="cp-kv-key">Citizen Reports</span>
                     <span className="cp-kv-val">
                       {detailModalIssue.isCluster
-                        ? `${detailModalIssue.reportCount} citizen reports merged by AI`
+                        ? `${detailModalIssue.reportCount} neighbour reports grouped into one issue`
                         : '1 verified submission'}
                     </span>
                   </div>
                   {detailModalIssue.departmentName && (
                     <div className="cp-kv-row">
-                      <span className="cp-kv-key">Routed Authority</span>
+                      <span className="cp-kv-key">Assigned Department</span>
                       <span className="cp-kv-val">{detailModalIssue.departmentName}</span>
                     </div>
                   )}
                   <div className="cp-kv-row">
-                    <span className="cp-kv-key">Public Map Privacy</span>
-                    <span className="cp-kv-val">Block-level generalized coordinates</span>
+                    <span className="cp-kv-key">Location Privacy</span>
+                    <span className="cp-kv-val">Rounded to block level</span>
                   </div>
                 </div>
 

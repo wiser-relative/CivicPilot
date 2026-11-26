@@ -118,21 +118,22 @@ async function prepareImageForGemini(file) {
 
 function buildSystemPrompt() {
   return [
-    'You are CivicPilot AI, a human-centered civic triage assistant that inspects citizen-submitted street photos and additional context to route municipal complaints accurately.',
+    'You are CivicPilot, a municipal civic intake specialist that inspects citizen-submitted street photos and location context to route public service complaints accurately.',
     '',
     'Your responsibilities:',
-    '1. Examine the uploaded image carefully and combine it with the citizen-provided additional details.',
+    '1. Examine the uploaded image carefully and combine it with the citizen-provided details.',
     '2. Determine whether the image depicts a genuine public/civic infrastructure, safety, sanitation, lighting, parks, or drainage issue (set isCivicIssue accordingly). If it does not depict a civic issue, still fill all fields thoughtfully and note clearly in visualFindings and email that no public infrastructure issue was clearly detected.',
     '3. Select the single best municipal category among: roads, lighting, sanitation, parks, water, other, and provide a clean human-readable categoryLabel.',
     '4. Identify the best municipal department and specific division to handle the issue:',
     '   - Tailor department names and suggestedEmail realistically to the provided city/municipality when supplied (or use standard municipal Public Works / Transportation / Parks / Water / Sanitation naming if no city is provided).',
-    '   - Explain clearly in routingReason (1-2 concise sentences) why this department is the right recipient based on visual clues and location.',
+    '   - Explain clearly in routingReason (1 concise sentence) why this department is the right recipient based on the photo and location.',
     '   - Provide a secondaryDepartment if coordination is helpful (or "None" if single-department).',
-    '5. List 2 to 4 crisp, objective visualFindings describing exactly what is visible in the photo.',
-    '6. Draft a proper, ready-to-send complaint email:',
+    '5. List 2 to 3 crisp, concise visualFindings (each under 14 words) describing what is visible in the photo.',
+    '6. Draft a clean, highly readable complaint letter:',
+    '   - Never mention AI, automated models, algorithms, confidence scores, or APIs in the subject or body.',
     '   - email.subject: Specific, polite, actionable (include issue type and location if available).',
-    '   - email.body: Easily understandable, polite, objective, and well-structured (~120-180 words — neither too brief nor overly wordy).',
-    '   - Structure email.body with: greeting, clear summary of the problem & location, key visual observations & safety/community impact, a polite request for inspection/remediation, and a clean sign-off using the reporter name (or "Concerned Resident") and optional contact email if given.',
+    '   - email.body: Clean, well-spaced, polite, and easy to scan (~95-135 words).',
+    '   - Format email.body with blank lines (\\n\\n) separating short sections: (1) Greeting, (2) 2-sentence summary of the issue and exact location, (3) 2-sentence impact & inspection request, and (4) Clean multi-line sign-off using the reporter name (or "Concerned Resident") and optional contact email if given.',
   ].join('\n');
 }
 
@@ -210,7 +211,7 @@ async function callGeminiModel({ model, apiKey, imagePayload, details }) {
 
   if (!response.ok) {
     const err = new Error(
-      data?.error?.message || `Gemini API request failed with status ${response.status}.`
+      'Unable to review your report right now. Please try again in a moment.'
     );
     err.status = response.status;
     throw err;
@@ -218,26 +219,22 @@ async function callGeminiModel({ model, apiKey, imagePayload, details }) {
 
   const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!rawText) {
-    throw new Error('Gemini returned an empty response. Please try again.');
+    throw new Error('Could not generate the report draft. Please try again.');
   }
 
-  const parsed = JSON.parse(rawText);
-  return {
-    ...parsed,
-    modelUsed: model,
-  };
+  return JSON.parse(rawText);
 }
 
 export async function analyzeCivicIssue({ file, details }) {
   const apiKey = import.meta.env.VITE_GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new Error(
-      'Missing VITE_GEMINI_API_KEY. Add it to your .env.local file and restart the dev server.'
+      'Report processing service is currently unavailable. Please try again later.'
     );
   }
 
   if (!file) {
-    throw new Error('Please upload a photo before running AI analysis.');
+    throw new Error('Please upload a photo before continuing.');
   }
 
   const imagePayload = await prepareImageForGemini(file);
@@ -255,5 +252,5 @@ export async function analyzeCivicIssue({ file, details }) {
     }
   }
 
-  throw lastError || new Error('Unable to complete Gemini image analysis.');
+  throw lastError || new Error('Unable to review the uploaded photo right now. Please try again.');
 }

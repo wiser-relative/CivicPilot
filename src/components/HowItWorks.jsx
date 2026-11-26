@@ -12,7 +12,7 @@ const STEPS = [
     number: '02',
     title: 'Triage & Match',
     description:
-      'AI inspects the scene, evaluates severity, and identifies the responsible city division.',
+      'CivicPilot reviews the scene, assesses severity, and identifies the responsible city division.',
   },
   {
     number: '03',
@@ -34,8 +34,8 @@ export default function HowItWorks({ onStartReport }) {
         </div>
 
         <div className="cp-steps-rail">
-          {STEPS.map((step) => (
-            <div key={step.number} className="cp-step-cell">
+          {STEPS.map((step, idx) => (
+            <div key={step.number} className={`cp-step-cell cp-stagger-${idx + 1}`}>
               <span className="cp-step-index">{step.number}</span>
               <h3 className="cp-step-title">{step.title}</h3>
               <p className="cp-step-desc">{step.description}</p>

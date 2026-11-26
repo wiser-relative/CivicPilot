@@ -7,7 +7,7 @@
 @keyframes cp-fade-up {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
@@ -27,18 +27,29 @@
 @keyframes cp-scale-in {
   from {
     opacity: 0;
-    transform: scale(0.985);
+    transform: translate3d(0, 6px, 0) scale(0.978);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes cp-slide-down {
   from {
     opacity: 0;
-    transform: translate3d(0, -6px, 0);
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cp-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
   }
   to {
     opacity: 1;
@@ -60,71 +71,91 @@
     transform: translate3d(-100%, 0, 0);
   }
   100% {
-    transform: translate3d(200%, 0, 0);
+    transform: translate3d(220%, 0, 0);
   }
 }
 
 @keyframes cp-cluster-ring {
   0% {
     transform: scale(0.92);
-    opacity: 0.65;
+    opacity: 0.68;
   }
   75% {
-    transform: scale(1.38);
+    transform: scale(1.42);
     opacity: 0;
   }
   100% {
-    transform: scale(1.38);
+    transform: scale(1.42);
     opacity: 0;
+  }
+}
+
+@keyframes cp-user-pulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.7;
+  }
+  80% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes cp-dot-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.65;
   }
 }
 
 .cp-anim-page {
-  animation: cp-fade-up var(--cp-dur-enter) var(--cp-ease-out) both;
+  animation: cp-fade-up 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .cp-anim-stage {
-  animation: cp-scale-in var(--cp-dur-base) var(--cp-ease-out) both;
+  animation: cp-scale-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .cp-anim-fade {
-  animation: cp-fade-in var(--cp-dur-base) var(--cp-ease-out) both;
-}
-
-@keyframes cp-slide-up {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+  animation: cp-fade-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .cp-anim-slide-down {
-  animation: cp-slide-down var(--cp-dur-base) var(--cp-ease-out) both;
+  animation: cp-slide-down 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .cp-anim-slide-up {
-  animation: cp-slide-up var(--cp-dur-base) var(--cp-ease-out) both;
+  animation: cp-slide-up 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Sequenced entrance for AI results */
+/* Sequenced entrance for cards and hero blocks */
 .cp-stagger-1 {
-  animation: cp-fade-up var(--cp-dur-enter) var(--cp-ease-out) 0ms both;
+  animation: cp-fade-up 340ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
 }
 
 .cp-stagger-2 {
-  animation: cp-fade-up var(--cp-dur-enter) var(--cp-ease-out) 60ms both;
+  animation: cp-fade-up 340ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
 }
 
 .cp-stagger-3 {
-  animation: cp-fade-up var(--cp-dur-enter) var(--cp-ease-out) 120ms both;
+  animation: cp-fade-up 340ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+.cp-stagger-4 {
+  animation: cp-fade-up 340ms cubic-bezier(0.22, 1, 0.36, 1) 210ms both;
 }
 
 .cp-spin {
-  animation: cp-rotate 0.9s linear infinite;
+  animation: cp-rotate 0.85s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -137,7 +168,8 @@
     scroll-behavior: auto !important;
   }
 
-  .cp-cluster-pulse {
+  .cp-cluster-pulse,
+  .cp-user-loc-pulse {
     display: none !important;
   }
 }

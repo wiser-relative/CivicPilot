@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 
 const PHASES = [
-  { label: 'Preparing image payload', detail: 'Optimizing resolution' },
-  { label: 'Inspecting street scene', detail: 'Gemini Vision' },
+  { label: 'Preparing photo evidence', detail: 'Optimizing clarity' },
+  { label: 'Inspecting street scene', detail: 'Visual assessment' },
   { label: 'Matching municipal division', detail: 'Authority routing' },
   { label: 'Drafting complaint document', detail: 'Structured format' },
 ];
@@ -42,7 +42,7 @@ export default function AnalyzingView({ previewUrl, fileName }) {
         <div className="cp-analyzing-heading">
           <div className="cp-analyzing-status-pill">
             <Loader2 size={14} strokeWidth={2} className="cp-spin" />
-            <span>Analyzing report</span>
+            <span>Preparing report</span>
           </div>
           <h2 className="cp-analyzing-title">Inspecting photo and context</h2>
           <p className="cp-analyzing-sub">

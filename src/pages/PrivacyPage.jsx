@@ -2,7 +2,7 @@ const SECTIONS = [
   {
     index: '01',
     title: 'Image handling',
-    body: 'Photos submitted through CivicPilot are resized in your browser and sent solely for multimodal issue classification and complaint drafting. Faces and license plates are excluded from public map summaries.',
+    body: 'Photos submitted through CivicPilot are resized in your browser and used solely for issue classification and complaint drafting. Faces and license plates are excluded from public map summaries.',
   },
   {
     index: '02',

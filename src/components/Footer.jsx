@@ -10,7 +10,7 @@ export default function Footer() {
         <div className="cp-footer-brand">
           <Logo size={26} />
           <p className="cp-footer-tagline">
-            AI-assisted civic triage helping residents route street-level issues
+            Civic issue reporting helping residents route street-level problems
             to the right municipal authority.
           </p>
         </div>

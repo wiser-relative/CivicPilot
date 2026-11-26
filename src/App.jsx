@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   BrowserRouter,
   Route,
@@ -16,10 +16,12 @@ import PrivacyPage from './pages/PrivacyPage';
 import './styles/civicpilot.css';
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [pathname]);
+  const { pathname, search } = useLocation();
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [pathname, search]);
   return null;
 }
 
@@ -54,10 +56,10 @@ function AppShell() {
         lng: typeof job.lng === 'number' ? job.lng : -122.3345,
         isCluster: false,
         reportCount: 1,
-        aiConfidence: job.confidence,
         reportedAgo: 'Just now',
         reportedAt: new Date().toISOString(),
         departmentName: job.departmentName,
+        severity: job.severity || 'Medium',
         summary: `Queued for ${job.departmentName}. ${job.emailSubject}`,
       },
       ...prev,

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -60,6 +60,19 @@ export default function HeroSection({ uploadInputRef, onJobStarted }) {
   const [errorMessage, setErrorMessage] = useState('');
   const [uploadError, setUploadError] = useState('');
   const [jobRecord, setJobRecord] = useState(null);
+  const isFirstRenderRef = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    });
+  }, [stage]);
 
   const handleFile = (file) => {
     if (!file) return;
@@ -167,7 +180,6 @@ export default function HeroSection({ uploadInputRef, onJobStarted }) {
       departmentName: analysis.department.name,
       departmentEmail: analysis.department.suggestedEmail,
       severity: analysis.severity,
-      confidence: `${analysis.confidencePercent}%`,
       emailSubject,
     };
     setJobRecord(createdJob);
@@ -207,12 +219,12 @@ export default function HeroSection({ uploadInputRef, onJobStarted }) {
         />
 
         {stage === 'upload' ? (
-          <div className="cp-hero-entry cp-anim-page">
+          <div className="cp-hero-entry">
             {/* Left: Crisp Entry Question & Primary Action */}
-            <div className="cp-hero-copy">
+            <div className="cp-hero-copy cp-stagger-1">
               <div className="cp-eyebrow">
                 <span className="cp-eyebrow-dot" aria-hidden="true" />
-                <span>AI-assisted civic triage</span>
+                <span>Municipal issue reporting</span>
               </div>
 
               <h1 className="cp-hero-headline">
@@ -240,7 +252,7 @@ export default function HeroSection({ uploadInputRef, onJobStarted }) {
               </div>
             </div>
 
-            <div className="cp-hero-trust">
+            <div className="cp-hero-trust cp-stagger-3">
               <div className="cp-trust-item">
                 <span className="cp-trust-label">
                   <Building2 size={14} strokeWidth={2} />
@@ -274,7 +286,7 @@ export default function HeroSection({ uploadInputRef, onJobStarted }) {
 
             {/* Right: Tactile Photo Upload Surface */}
             <div
-              className={`cp-upload-panel ${isDragging ? 'is-dragging' : ''}`}
+              className={`cp-upload-panel cp-stagger-2 ${isDragging ? 'is-dragging' : ''}`}
               onDragOver={(e) => {
                 e.preventDefault();
                 setIsDragging(true);
@@ -442,7 +454,7 @@ export default function HeroSection({ uploadInputRef, onJobStarted }) {
                   <div className="cp-success-check-row">
                     <CheckCircle2 size={15} strokeWidth={2} />
                     <span>
-                      Visual inspection complete ({jobRecord.confidence} match)
+                      Photo inspection &amp; issue summary complete
                     </span>
                   </div>
                   <div className="cp-success-check-row">

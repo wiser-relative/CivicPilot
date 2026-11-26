@@ -6,7 +6,7 @@ const PRINCIPLES = [
     index: '01',
     title: 'Human review stays in the loop',
     description:
-      'Gemini Vision proposes the category, priority, department contact, and email draft. Nothing is queued until you read it and hit OK.',
+      'CivicPilot proposes the category, priority, department contact, and draft letter. Nothing is queued until you read it and confirm.',
   },
   {
     index: '02',
@@ -35,8 +35,7 @@ export default function AboutPage() {
             <p className="cp-editorial-lead">
               Municipal 311 portals ask residents to guess department names and fill
               long forms. CivicPilot flips the workflow: start with a single photo,
-              add brief context, and let multimodal AI structure the report for the
-              right desk.
+              add brief context, and get a structured report routed to the right desk.
             </p>
           </div>
         </header>
