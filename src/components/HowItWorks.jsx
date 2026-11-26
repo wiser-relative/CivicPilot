@@ -1,5 +1,8 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Building2, CheckCircle2, Layers, Mail } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import streetSceneImg from '../assets/civic-street-scene.jpg';
+import neighbourhoodMapImg from '../assets/civic-neighbourhood-map.jpg';
 
 const STEPS = [
   {
@@ -22,7 +25,83 @@ const STEPS = [
   },
 ];
 
+const SHOWCASE_CARDS = [
+  {
+    id: 'street',
+    badge: 'Street & Infrastructure',
+    badgeTone: 'teal',
+    title: 'Spot an issue on any street',
+    description:
+      'Photograph potholes, broken streetlights, drainage blocks, or park hazards—no department guesswork required.',
+    image: streetSceneImg,
+    alt: 'Minimalist isometric illustration of a neighbourhood crosswalk, streetlight, and tree',
+  },
+  {
+    id: 'map',
+    badge: 'Live Neighbourhood View',
+    badgeTone: 'amber',
+    title: 'Track active repairs nearby',
+    description:
+      'See what neighbours have already reported around your block and follow municipal action in one place.',
+    image: neighbourhoodMapImg,
+    alt: 'Minimalist architectural city block map with teal and amber issue markers',
+  },
+];
+
 export default function HowItWorks({ onStartReport }) {
+  const showcaseRef = useRef(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = showcaseRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.16, rootMargin: '0px 0px -40px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = showcaseRef.current;
+    if (!el || typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let rafId = 0;
+
+    const updateParallax = () => {
+      rafId = 0;
+      const rect = el.getBoundingClientRect();
+      const viewH = window.innerHeight || 800;
+      const progress = (viewH - rect.top) / (viewH + rect.height);
+      const clamped = Math.max(0, Math.min(1, progress));
+      // Subtle -12px to +12px scroll drift for the illustration layers
+      const shift = ((clamped - 0.5) * 24).toFixed(2);
+      el.style.setProperty('--cp-scroll-shift', `${shift}px`);
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateParallax);
+      }
+    };
+
+    updateParallax();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   return (
     <section id="about" className="cp-how-section">
       <div className="cp-container">
@@ -43,81 +122,43 @@ export default function HowItWorks({ onStartReport }) {
           ))}
         </div>
 
-        <div className="cp-feature-grid">
-          <article className="cp-feature-panel cp-feature-panel-wide">
-            <div>
-              <span className="cp-feature-label">Authority Routing</span>
-              <h3 className="cp-feature-title">
-                Every photo resolves to a specific division and ready-to-edit complaint.
-              </h3>
-              <p className="cp-feature-desc">
-                Instead of guessing 311 categories, CivicPilot pairs visual evidence
-                with your location to match the right operating unit and draft a concise letter.
-              </p>
-            </div>
+        {/* Scroll-Animated Theme Illustrations */}
+        <div
+          ref={showcaseRef}
+          className={`cp-visual-showcase ${inView ? 'is-in-view' : ''}`}
+        >
+          {SHOWCASE_CARDS.map((card, idx) => (
+            <article
+              key={card.id}
+              className={`cp-visual-card cp-visual-card-${idx + 1}`}
+            >
+              <div className="cp-visual-media-wrap">
+                <img
+                  src={card.image}
+                  alt={card.alt}
+                  className="cp-visual-img"
+                  loading="lazy"
+                />
+                <div className="cp-visual-vignette" aria-hidden="true" />
+                <div className={`cp-visual-pill is-${card.badgeTone}`}>
+                  <span className="cp-visual-pill-dot" aria-hidden="true" />
+                  <span>{card.badge}</span>
+                </div>
+              </div>
 
-            <div className="cp-preview-sheet" aria-hidden="true">
-              <div className="cp-preview-row">
-                <span className="cp-preview-key">
-                  <Building2 size={13} strokeWidth={2} />
-                  <span>Division</span>
-                </span>
-                <span className="cp-preview-val">Street &amp; Bridge Operations</span>
+              <div className="cp-visual-caption">
+                <h3 className="cp-visual-title">{card.title}</h3>
+                <p className="cp-visual-desc">{card.description}</p>
               </div>
-              <div className="cp-preview-row">
-                <span className="cp-preview-key">
-                  <Mail size={13} strokeWidth={2} />
-                  <span>Subject</span>
-                </span>
-                <span className="cp-preview-val">
-                  Crosswalk pothole hazard — Oakridge &amp; 4th
-                </span>
-              </div>
-              <div className="cp-preview-row">
-                <span className="cp-preview-key">
-                  <CheckCircle2 size={13} strokeWidth={2} />
-                  <span>Status</span>
-                </span>
-                <span>
-                  <span className="cp-pill cp-pill-success">Draft approved · Queued</span>
-                </span>
-              </div>
-            </div>
-          </article>
-
-          <article className="cp-feature-panel">
-            <div>
-              <span className="cp-feature-label">Deduplication</span>
-              <h3 className="cp-feature-title">
-                Cluster duplicate reports into one priority signal.
-              </h3>
-              <p className="cp-feature-desc">
-                Multiple residents photographing the same hazard strengthen one mapped
-                issue instead of fragmenting city inboxes.
-              </p>
-            </div>
-
-            <div className="cp-preview-sheet" aria-hidden="true">
-              <div className="cp-cluster-demo">
-                <span className="cp-pill cp-pill-neutral cp-mono">×7 reports</span>
-                <span style={{ color: 'var(--cp-text-tertiary)' }}>→</span>
-                <span className="cp-pill cp-pill-accent">
-                  <Layers size={12} strokeWidth={2} />
-                  <span>1 active cluster</span>
-                </span>
-              </div>
-              <span style={{ fontSize: '0.78rem', color: 'var(--cp-text-secondary)' }}>
-                Oakridge Ave &amp; 4th St · 96% overlap
-              </span>
-            </div>
-          </article>
+            </article>
+          ))}
         </div>
 
         <div className="cp-closing-banner">
           <div>
             <h2>See what neighbours are reporting right now.</h2>
             <p>
-              Filter active city issues by category, inspect clustered duplicate
+              Filter active city issues by category, inspect grouped neighbour
               reports, or upload a new photo in seconds.
             </p>
           </div>
