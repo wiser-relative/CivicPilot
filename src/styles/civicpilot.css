@@ -797,6 +797,88 @@
   box-shadow: var(--cp-shadow-xs);
 }
 
+/* Manual Department Dropdown Toggle */
+.cp-dept-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cp-dept-dropdown-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--cp-radius-sm);
+  border: 1px solid var(--cp-border-strong);
+  background-color: var(--cp-surface);
+  color: var(--cp-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--cp-dur-fast) var(--cp-ease-std),
+    border-color var(--cp-dur-fast) var(--cp-ease-std),
+    color var(--cp-dur-fast) var(--cp-ease-std);
+}
+
+.cp-dept-dropdown-btn svg:first-child {
+  color: var(--cp-accent);
+}
+
+.cp-dept-dropdown-btn:hover {
+  background-color: var(--cp-surface-subtle);
+  color: var(--cp-text-primary);
+}
+
+.cp-dept-dropdown-btn.is-open,
+.cp-dept-dropdown-btn.has-value {
+  border-color: var(--cp-border-accent);
+  background-color: var(--cp-accent-soft);
+  color: var(--cp-accent);
+}
+
+.cp-dept-chevron {
+  transition: transform var(--cp-dur-fast) var(--cp-ease-out);
+}
+
+.cp-dept-dropdown-btn.is-open .cp-dept-chevron {
+  transform: rotate(180deg);
+}
+
+.cp-dept-active-chip {
+  font-size: 0.78125rem;
+  font-weight: 500;
+  color: var(--cp-text-secondary);
+  background-color: var(--cp-surface-subtle);
+  border: 1px solid var(--cp-border);
+  padding: 4px 10px;
+  border-radius: var(--cp-radius-pill);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-dept-dropdown-panel {
+  margin-top: 6px;
+  padding: 14px;
+  border-radius: var(--cp-radius-md);
+  background-color: var(--cp-canvas);
+  border: 1px solid var(--cp-border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cp-dept-hint {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--cp-text-tertiary);
+}
+
 .cp-form-footer {
   margin-top: 24px;
   padding-top: 18px;

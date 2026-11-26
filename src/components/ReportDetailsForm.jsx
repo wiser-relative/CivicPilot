@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
+  Building2,
+  ChevronDown,
   MapPin,
   Maximize2,
   RefreshCw,
@@ -26,6 +28,9 @@ export default function ReportDetailsForm({
 }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [mapModalOpen, setMapModalOpen] = useState(false);
+  const [manualDeptOpen, setManualDeptOpen] = useState(() =>
+    Boolean(details.manualDepartment?.trim())
+  );
 
   const handleFieldChange = (field, value) => {
     onChangeDetails((prev) => ({ ...prev, [field]: value }));
@@ -141,7 +146,7 @@ export default function ReportDetailsForm({
                   id="cp-location"
                   type="text"
                   className="cp-input cp-input-has-icon"
-                  placeholder="e.g. 4th Ave & Pine St, outside north entrance"
+                  placeholder="Street address, intersection, or landmark"
                   value={details.location}
                   onChange={(e) => handleFieldChange('location', e.target.value)}
                 />
@@ -156,7 +161,7 @@ export default function ReportDetailsForm({
                 id="cp-city"
                 type="text"
                 className="cp-input"
-                placeholder="e.g. Seattle, WA"
+                placeholder="City or municipality name"
                 value={details.city}
                 onChange={(e) => handleFieldChange('city', e.target.value)}
               />
@@ -197,6 +202,53 @@ export default function ReportDetailsForm({
               />
             </div>
 
+            <div className="cp-field cp-field-full">
+              <div className="cp-dept-toggle-row">
+                <button
+                  type="button"
+                  className={`cp-dept-dropdown-btn ${manualDeptOpen ? 'is-open' : ''} ${
+                    details.manualDepartment?.trim() ? 'has-value' : ''
+                  }`}
+                  aria-expanded={manualDeptOpen}
+                  aria-controls="cp-manual-dept-panel"
+                  onClick={() => setManualDeptOpen((prev) => !prev)}
+                >
+                  <Building2 size={14} strokeWidth={2} />
+                  <span>Mention the department manually</span>
+                  <ChevronDown size={14} strokeWidth={2} className="cp-dept-chevron" />
+                </button>
+
+                {details.manualDepartment?.trim() && !manualDeptOpen && (
+                  <span className="cp-dept-active-chip">
+                    {details.manualDepartment.trim()}
+                  </span>
+                )}
+              </div>
+
+              {manualDeptOpen && (
+                <div
+                  id="cp-manual-dept-panel"
+                  className="cp-dept-dropdown-panel cp-anim-slide-down"
+                >
+                  <label htmlFor="cp-manual-department" className="cp-label">
+                    Target department or office{' '}
+                    <span className="cp-optional">(optional)</span>
+                  </label>
+                  <input
+                    id="cp-manual-department"
+                    type="text"
+                    className="cp-input"
+                    placeholder="Department name, office, or email"
+                    value={details.manualDepartment || ''}
+                    onChange={(e) => handleFieldChange('manualDepartment', e.target.value)}
+                  />
+                  <span className="cp-dept-hint">
+                    Enter a specific department name (and contact email if known) so the report and letter are addressed directly to that office.
+                  </span>
+                </div>
+              )}
+            </div>
+
             <div className="cp-field">
               <label htmlFor="cp-reporter-name" className="cp-label">
                 Your name <span className="cp-optional">(optional)</span>
@@ -205,7 +257,7 @@ export default function ReportDetailsForm({
                 id="cp-reporter-name"
                 type="text"
                 className="cp-input"
-                placeholder="Concerned Resident"
+                placeholder="Your name for letter sign-off"
                 value={details.reporterName}
                 onChange={(e) => handleFieldChange('reporterName', e.target.value)}
               />
@@ -219,7 +271,7 @@ export default function ReportDetailsForm({
                 id="cp-reporter-email"
                 type="email"
                 className="cp-input"
-                placeholder="you@example.com"
+                placeholder="Email address for replies"
                 value={details.reporterEmail}
                 onChange={(e) => handleFieldChange('reporterEmail', e.target.value)}
               />

@@ -126,12 +126,13 @@ function buildSystemPrompt() {
     '2. Determine whether the image depicts a genuine public/civic infrastructure, safety, sanitation, lighting, parks, or drainage issue (set isCivicIssue accordingly). If it does not depict a civic issue, still fill all fields thoughtfully and note clearly in visualFindings and email that no public infrastructure issue was clearly detected.',
     '3. Select the single best municipal category among: roads, lighting, sanitation, parks, water, other, and provide a clean human-readable categoryLabel.',
     '4. Identify the best municipal department and specific division to handle the issue:',
-    '   - Tailor department names and suggestedEmail realistically to the provided city/municipality when supplied (or use standard municipal Public Works / Transportation / Parks / Water / Sanitation naming if no city is provided).',
-    '   - Explain clearly in routingReason (1 concise sentence) why this department is the right recipient based on the photo and location.',
+    '   - IMPORTANT: If the citizen provided a "Manually Specified Department", prioritize routing the report directly to that exact department/office. Set department.name and department.division to match it, determine the most accurate official department.suggestedEmail for that specific department and city (or use the exact email if the citizen included one), and note in routingReason that the report is directed to the citizen-specified department.',
+    '   - Otherwise, tailor department names and suggestedEmail realistically to the provided city/municipality when supplied (or use standard municipal Public Works / Transportation / Parks / Water / Sanitation naming if no city is provided), and explain clearly in routingReason (1 concise sentence) why this department is the right recipient.',
     '   - Provide a secondaryDepartment if coordination is helpful (or "None" if single-department).',
     '5. List 2 to 3 crisp, concise visualFindings (each under 14 words) describing what is visible in the photo.',
     '6. Draft a clean, highly readable complaint letter:',
     '   - Never mention AI, automated models, algorithms, confidence scores, or APIs in the subject or body.',
+    '   - If a Manually Specified Department was provided, address the greeting and letter appropriately to that specific department.',
     '   - email.subject: Specific, polite, actionable (include issue type and location if available).',
     '   - email.body: Clean, well-spaced, polite, and easy to scan (~95-135 words).',
     '   - Format email.body with blank lines (\\n\\n) separating short sections: (1) Greeting, (2) 2-sentence summary of the issue and exact location, (3) 2-sentence impact & inspection request, and (4) Clean multi-line sign-off using the reporter name (or "Concerned Resident") and optional contact email if given.',
@@ -148,6 +149,7 @@ function buildUserPrompt(details) {
     details.geo?.city?.trim() ||
     'Local Municipality';
   const safeDescription = details.description?.trim() || 'No additional written description provided.';
+  const safeManualDepartment = details.manualDepartment?.trim();
   const safeUrgency = details.urgencyHint || 'Auto';
   const safeReporter = details.reporterName?.trim() || 'Concerned Resident';
   const safeContact = details.reporterEmail?.trim() || 'Not provided';
@@ -164,6 +166,10 @@ function buildUserPrompt(details) {
     lines.push(
       `- Pinned Coordinates: ${details.geo.lat.toFixed(5)}, ${details.geo.lng.toFixed(5)} (${details.geo.confirmed ? 'User-confirmed pin' : `Source: ${details.geo.source || 'map'}`})`
     );
+  }
+
+  if (safeManualDepartment) {
+    lines.push(`- Manually Specified Department: ${safeManualDepartment}`);
   }
 
   lines.push(

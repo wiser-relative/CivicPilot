@@ -23,6 +23,7 @@ const INITIAL_DETAILS = {
   location: '',
   city: '',
   description: '',
+  manualDepartment: '',
   urgencyHint: 'Auto',
   reporterName: '',
   reporterEmail: '',

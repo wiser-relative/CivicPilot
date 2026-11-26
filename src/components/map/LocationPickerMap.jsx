@@ -13,7 +13,12 @@ import {
   X,
 } from 'lucide-react';
 import BaseMapView from './BaseMapView';
-import { MAP_CONFIG, formatCoords } from '../../services/mapConfig';
+import {
+  MAP_CONFIG,
+  fetchUserLocation,
+  formatCoords,
+  getCachedUserLocation,
+} from '../../services/mapConfig';
 import { reverseGeocode, searchPlaces } from '../../services/geocodingService';
 
 function createPinElement() {
@@ -49,10 +54,38 @@ export default function LocationPickerMap({
   const reverseAbortRef = useRef(null);
   const searchAbortRef = useRef(null);
   const skipNextSearchRef = useRef(false);
+  const initialCenterAppliedRef = useRef(false);
 
+  const cachedUser = getCachedUserLocation();
   const activeCenter = geo?.lat && geo?.lng
     ? { lat: geo.lat, lng: geo.lng, zoom: 16 }
-    : MAP_CONFIG.defaultCenter;
+    : cachedUser
+      ? { lat: cachedUser.lat, lng: cachedUser.lng, zoom: 15.5 }
+      : MAP_CONFIG.defaultCenter;
+
+  // Start location picker at user's current location when no pin is placed yet
+  useEffect(() => {
+    if (!mapInstance || geo?.lat || initialCenterAppliedRef.current) return;
+    initialCenterAppliedRef.current = true;
+    let cancelled = false;
+
+    fetchUserLocation({ highAccuracy: false })
+      .then(({ lat, lng }) => {
+        if (cancelled) return;
+        mapInstance.flyTo({
+          center: [lng, lat],
+          zoom: 15.5,
+          duration: 500,
+        });
+      })
+      .catch(() => {
+        // Keep fallback center if geolocation is unavailable or declined
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mapInstance, geo?.lat]);
 
   // Debounced forward geocoding search
   const handleSearchInputChange = (val) => {
@@ -237,41 +270,36 @@ export default function LocationPickerMap({
     });
   };
 
-  const handleUseGps = () => {
-    if (!navigator.geolocation) {
-      setGpsError('GPS is not supported in this browser. Search or tap the map instead.');
-      return;
-    }
+  const handleUseGps = async () => {
     setLocatingGps(true);
     setGpsError('');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude, accuracy } = pos.coords;
-        setLocatingGps(false);
-        mapInstance?.flyTo({
-          center: [longitude, latitude],
-          zoom: 16.5,
-          duration: 550,
-        });
-        // Mark GPS as unconfirmed initially so user can adjust if photo was taken elsewhere
-        performReverseGeocode(latitude, longitude, 'gps', {
-          accuracyMeters: Math.round(accuracy),
-        });
-      },
-      (err) => {
-        setLocatingGps(false);
-        if (err?.code === 1) {
-          setGpsError(
-            'Location permission denied. Search for an address or tap the map to place the pin.'
-          );
-        } else {
-          setGpsError(
-            'Unable to detect current location. Search or tap the map to place the pin.'
-          );
-        }
-      },
-      { enableHighAccuracy: true, timeout: 7000 }
-    );
+    try {
+      const { lat, lng, accuracy } = await fetchUserLocation({
+        highAccuracy: true,
+        timeout: 7000,
+      });
+      setLocatingGps(false);
+      mapInstance?.flyTo({
+        center: [lng, lat],
+        zoom: 16.5,
+        duration: 550,
+      });
+      // Mark GPS as unconfirmed initially so user can adjust if photo was taken elsewhere
+      performReverseGeocode(lat, lng, 'gps', {
+        accuracyMeters: Math.round(accuracy || 0),
+      });
+    } catch (err) {
+      setLocatingGps(false);
+      if (err?.code === 1) {
+        setGpsError(
+          'Location permission denied. Search for an address or tap the map to place the pin.'
+        );
+      } else {
+        setGpsError(
+          'Unable to detect current location. Search or tap the map to place the pin.'
+        );
+      }
+    }
   };
 
   const handleConfirmLocation = () => {
@@ -287,9 +315,12 @@ export default function LocationPickerMap({
     if (geo?.lat && geo?.lng) {
       mapInstance.flyTo({ center: [geo.lng, geo.lat], zoom: 16.5, duration: 400 });
     } else {
+      const userLoc = getCachedUserLocation();
       mapInstance.flyTo({
-        center: [MAP_CONFIG.defaultCenter.lng, MAP_CONFIG.defaultCenter.lat],
-        zoom: MAP_CONFIG.defaultCenter.zoom,
+        center: userLoc
+          ? [userLoc.lng, userLoc.lat]
+          : [MAP_CONFIG.defaultCenter.lng, MAP_CONFIG.defaultCenter.lat],
+        zoom: userLoc ? 15.5 : MAP_CONFIG.defaultCenter.zoom,
         duration: 400,
       });
     }

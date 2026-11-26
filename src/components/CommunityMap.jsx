@@ -26,7 +26,11 @@ import {
 } from 'lucide-react';
 import BaseMapView from './map/BaseMapView';
 import { ISSUE_CATEGORIES, ISSUE_STATUSES, MAP_ISSUES } from '../data/mapIssues';
-import { MAP_CONFIG } from '../services/mapConfig';
+import {
+  MAP_CONFIG,
+  fetchUserLocation,
+  getCachedUserLocation,
+} from '../services/mapConfig';
 import { searchPlaces } from '../services/geocodingService';
 
 const CATEGORY_META = {
@@ -140,22 +144,39 @@ export default function CommunityMap({ extraIssues = [] }) {
   const [placeSuggestions, setPlaceSuggestions] = useState([]);
   const [searchingPlaces, setSearchingPlaces] = useState(false);
 
-  const [selectedId, setSelectedId] = useState(
-    extraIssues[0]?.id || 'iss-101'
-  );
+  const [selectedId, setSelectedId] = useState(extraIssues[0]?.id || null);
   const [detailModalIssue, setDetailModalIssue] = useState(null);
   const [mobileView, setMobileView] = useState('map'); // 'map' | 'list'
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
+  const initialMapCenter = useMemo(() => {
+    const newest = extraIssues[0];
+    if (typeof newest?.lat === 'number' && typeof newest?.lng === 'number') {
+      return { lat: newest.lat, lng: newest.lng, zoom: 14.5 };
+    }
+    const cached = getCachedUserLocation();
+    if (cached) {
+      return { lat: cached.lat, lng: cached.lng, zoom: 14.2 };
+    }
+    return MAP_CONFIG.defaultCenter;
+  }, [extraIssues]);
+
   const [mapInstance, setMapInstance] = useState(null);
-  const [zoomLevel, setZoomLevel] = useState(MAP_CONFIG.defaultCenter.zoom);
+  const [zoomLevel, setZoomLevel] = useState(initialMapCenter.zoom);
   const [locatingUser, setLocatingUser] = useState(false);
-  const [userCentered, setUserCentered] = useState(false);
-  const [mapNotice, setMapNotice] = useState('');
+  const [userCentered, setUserCentered] = useState(() =>
+    Boolean(extraIssues.length === 0 && getCachedUserLocation())
+  );
+  const [mapNotice, setMapNotice] = useState(() =>
+    extraIssues.length === 0 && getCachedUserLocation()
+      ? 'Centered on your current location'
+      : ''
+  );
 
   const markersRef = useRef([]);
   const userMarkerRef = useRef(null);
   const placeAbortRef = useRef(null);
+  const initialLocateAttemptedRef = useRef(false);
 
   const filteredIssues = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -416,57 +437,88 @@ export default function CommunityMap({ extraIssues = [] }) {
     mapInstance.fitBounds(bounds, { padding: 64, maxZoom: 14.5, duration: 500 });
   };
 
-  const handleCenterOnUser = () => {
-    if (!navigator.geolocation) {
-      setMapNotice('Location services are not available in this browser.');
+  const placeUserMarker = useCallback((map, lat, lng) => {
+    if (!map) return;
+    if (!userMarkerRef.current) {
+      const wrap = document.createElement('div');
+      wrap.className = 'cp-user-loc-wrap';
+      wrap.title = 'Your current location';
+      wrap.innerHTML = `
+        <span class="cp-user-loc-pulse" aria-hidden="true"></span>
+        <span class="cp-user-loc-dot"></span>
+        <span class="cp-user-loc-label">You</span>
+      `;
+      userMarkerRef.current = new Marker({
+        element: wrap,
+        anchor: 'center',
+      })
+        .setLngLat([lng, lat])
+        .addTo(map);
+    } else {
+      userMarkerRef.current.setLngLat([lng, lat]);
+    }
+  }, []);
+
+  // Automatically start from user's current location when map initializes
+  useEffect(() => {
+    if (!mapInstance || extraIssues.length > 0 || initialLocateAttemptedRef.current) {
       return;
     }
-    setLocatingUser(true);
-    setMapNotice('');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude } = pos.coords;
-        setLocatingUser(false);
+    initialLocateAttemptedRef.current = true;
+    let cancelled = false;
+
+    const cached = getCachedUserLocation();
+    if (cached) {
+      placeUserMarker(mapInstance, cached.lat, cached.lng);
+    }
+
+    fetchUserLocation({ highAccuracy: false })
+      .then(({ lat, lng }) => {
+        if (cancelled) return;
+        placeUserMarker(mapInstance, lat, lng);
         setUserCentered(true);
         setMapNotice('Centered on your current location');
-        setMobileView('map');
-        if (mapInstance) {
-          if (!userMarkerRef.current) {
-            const wrap = document.createElement('div');
-            wrap.className = 'cp-user-loc-wrap';
-            wrap.title = 'Your current location';
-            wrap.innerHTML = `
-              <span class="cp-user-loc-pulse" aria-hidden="true"></span>
-              <span class="cp-user-loc-dot"></span>
-              <span class="cp-user-loc-label">You</span>
-            `;
-            userMarkerRef.current = new Marker({
-              element: wrap,
-              anchor: 'center',
-            })
-              .setLngLat([longitude, latitude])
-              .addTo(mapInstance);
-          } else {
-            userMarkerRef.current.setLngLat([longitude, latitude]);
-          }
-          mapInstance.flyTo({
-            center: [longitude, latitude],
-            zoom: 14.5,
-            duration: 600,
-          });
-        }
-      },
-      (err) => {
-        setLocatingUser(false);
-        setUserCentered(false);
-        if (err?.code === 1) {
-          setMapNotice('Location permission declined. Allow location access in your browser to jump here.');
-        } else {
-          setMapNotice('Could not determine your current location right now.');
-        }
-      },
-      { enableHighAccuracy: true, timeout: 7000 }
-    );
+        mapInstance.flyTo({
+          center: [lng, lat],
+          zoom: 14.2,
+          duration: 550,
+        });
+      })
+      .catch(() => {
+        // Silently keep fallback bounds if user denies permission on initial load
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mapInstance, extraIssues.length, placeUserMarker]);
+
+  const handleCenterOnUser = async () => {
+    setLocatingUser(true);
+    setMapNotice('');
+    try {
+      const { lat, lng } = await fetchUserLocation({ highAccuracy: true, timeout: 7000 });
+      setLocatingUser(false);
+      setUserCentered(true);
+      setMapNotice('Centered on your current location');
+      setMobileView('map');
+      if (mapInstance) {
+        placeUserMarker(mapInstance, lat, lng);
+        mapInstance.flyTo({
+          center: [lng, lat],
+          zoom: 14.5,
+          duration: 600,
+        });
+      }
+    } catch (err) {
+      setLocatingUser(false);
+      setUserCentered(false);
+      if (err?.code === 1) {
+        setMapNotice('Location permission declined. Allow location access in your browser to jump here.');
+      } else {
+        setMapNotice('Could not determine your current location right now.');
+      }
+    }
   };
 
   const handleClearFilters = () => {
@@ -818,7 +870,7 @@ export default function CommunityMap({ extraIssues = [] }) {
           <div className="cp-map-canvas-wrap">
             <div className="cp-map-viewport">
               <BaseMapView
-                initialCenter={MAP_CONFIG.defaultCenter}
+                initialCenter={initialMapCenter}
                 onMapReady={setMapInstance}
                 ariaLabel="Community civic issues map"
               />

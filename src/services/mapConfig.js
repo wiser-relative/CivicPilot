@@ -59,3 +59,47 @@ export function formatCoords(lat, lng) {
   if (typeof lat !== 'number' || typeof lng !== 'number') return '';
   return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 }
+
+let cachedUserLocation = null;
+
+export function getCachedUserLocation() {
+  return cachedUserLocation;
+}
+
+export function setCachedUserLocation(coords) {
+  if (coords && typeof coords.lat === 'number' && typeof coords.lng === 'number') {
+    cachedUserLocation = { lat: coords.lat, lng: coords.lng };
+  }
+}
+
+/**
+ * Resolves the browser's current geolocation and caches it for immediate map startup.
+ */
+export function fetchUserLocation({ highAccuracy = false, timeout = 6000 } = {}) {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      reject(new Error('Geolocation is not supported in this browser.'));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const result = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+        };
+        setCachedUserLocation(result);
+        resolve(result);
+      },
+      (err) => {
+        reject(err);
+      },
+      {
+        enableHighAccuracy: highAccuracy,
+        timeout,
+        maximumAge: highAccuracy ? 0 : 120000,
+      }
+    );
+  });
+}
