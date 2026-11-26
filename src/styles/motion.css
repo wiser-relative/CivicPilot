@@ -1,0 +1,143 @@
+/* =========================================
+   CHOREOGRAPHED MOTION SYSTEM (GPU-ONLY)
+   Only opacity & transform are animated to
+   guarantee zero layout shift (CLS = 0).
+========================================= */
+
+@keyframes cp-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cp-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cp-slide-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cp-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cp-shimmer-slide {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(200%, 0, 0);
+  }
+}
+
+@keyframes cp-cluster-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+  75% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+.cp-anim-page {
+  animation: cp-fade-up var(--cp-dur-enter) var(--cp-ease-out) both;
+}
+
+.cp-anim-stage {
+  animation: cp-scale-in var(--cp-dur-base) var(--cp-ease-out) both;
+}
+
+.cp-anim-fade {
+  animation: cp-fade-in var(--cp-dur-base) var(--cp-ease-out) both;
+}
+
+@keyframes cp-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cp-anim-slide-down {
+  animation: cp-slide-down var(--cp-dur-base) var(--cp-ease-out) both;
+}
+
+.cp-anim-slide-up {
+  animation: cp-slide-up var(--cp-dur-base) var(--cp-ease-out) both;
+}
+
+/* Sequenced entrance for AI results */
+.cp-stagger-1 {
+  animation: cp-fade-up var(--cp-dur-enter) var(--cp-ease-out) 0ms both;
+}
+
+.cp-stagger-2 {
+  animation: cp-fade-up var(--cp-dur-enter) var(--cp-ease-out) 60ms both;
+}
+
+.cp-stagger-3 {
+  animation: cp-fade-up var(--cp-dur-enter) var(--cp-ease-out) 120ms both;
+}
+
+.cp-spin {
+  animation: cp-rotate 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .cp-cluster-pulse {
+    display: none !important;
+  }
+}
