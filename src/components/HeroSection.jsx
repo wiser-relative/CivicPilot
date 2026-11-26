@@ -222,11 +222,6 @@ export default function HeroSection({ uploadInputRef, onJobStarted }) {
           <div className="cp-hero-entry">
             {/* Left: Crisp Entry Question & Primary Action */}
             <div className="cp-hero-copy cp-stagger-1">
-              <div className="cp-eyebrow">
-                <span className="cp-eyebrow-dot" aria-hidden="true" />
-                <span>Municipal issue reporting</span>
-              </div>
-
               <h1 className="cp-hero-headline">
                 Something wrong in your neighbourhood?
               </h1>

@@ -1,61 +1,62 @@
 :root {
   /* =========================================
-     COLOR PALETTE — WARM CIVIC PRECISION
+     COLOR PALETTE — CRISP CIVIC MINERAL TINT
   ========================================= */
-  --cp-canvas: #f8f8f6;
+  --cp-canvas: #f5f7f6;
   --cp-surface: #ffffff;
-  --cp-surface-subtle: #f3f3ef;
-  --cp-surface-hover: #ecece6;
-  --cp-surface-tint: #eef5f4;
+  --cp-surface-subtle: #e9f0ee;
+  --cp-surface-hover: #dfe9e6;
+  --cp-surface-tint: #e4f0ee;
 
   /* Civic Ink & Accents */
-  --cp-ink: #13252a;
-  --cp-accent: #0f625e;
-  --cp-accent-hover: #0b4c49;
-  --cp-accent-soft: #e6f2f0;
-  --cp-accent-muted: #2d827d;
-  --cp-accent-ring: rgba(15, 98, 94, 0.2);
+  --cp-ink: #0f2227;
+  --cp-accent: #0c5955;
+  --cp-accent-hover: #08423f;
+  --cp-accent-soft: #dff0ed;
+  --cp-accent-muted: #1f6d68;
+  --cp-accent-ring: rgba(12, 89, 85, 0.22);
 
-  /* Text Hierarchy */
-  --cp-text-primary: #14181c;
-  --cp-text-secondary: #555e67;
-  --cp-text-tertiary: #7c8690;
+  /* Text Hierarchy (High Contrast WCAG AA/AAA) */
+  --cp-text-primary: #0b1417;
+  --cp-text-secondary: #2d3a42;
+  --cp-text-tertiary: #4a5963;
+  --cp-text-placeholder: #5b6a74;
   --cp-text-inverse: #ffffff;
 
-  /* Hairline Borders */
-  --cp-border: rgba(20, 24, 28, 0.085);
-  --cp-border-subtle: rgba(20, 24, 28, 0.055);
-  --cp-border-strong: rgba(20, 24, 28, 0.16);
-  --cp-border-accent: rgba(15, 98, 94, 0.32);
+  /* Crisp Borders */
+  --cp-border: rgba(15, 34, 39, 0.12);
+  --cp-border-subtle: rgba(15, 34, 39, 0.08);
+  --cp-border-strong: rgba(15, 34, 39, 0.2);
+  --cp-border-accent: rgba(12, 89, 85, 0.36);
 
   /* Semantic States */
-  --cp-success-text: #146c43;
-  --cp-success-bg: #eef8f2;
-  --cp-success-border: #bfe3ce;
+  --cp-success-text: #0f5c38;
+  --cp-success-bg: #e7f6ed;
+  --cp-success-border: #a7d9bc;
 
-  --cp-warning-text: #92540c;
-  --cp-warning-bg: #fef8ec;
-  --cp-warning-border: #f5dcb0;
+  --cp-warning-text: #7c4306;
+  --cp-warning-bg: #fef4df;
+  --cp-warning-border: #ecc88a;
 
-  --cp-danger-text: #b42318;
-  --cp-danger-bg: #fef3f2;
-  --cp-danger-border: #f8c7c2;
+  --cp-danger-text: #9f1c13;
+  --cp-danger-bg: #fdeceb;
+  --cp-danger-border: #f3b5b0;
 
-  --cp-info-text: #0f625e;
-  --cp-info-bg: #eef5f4;
-  --cp-info-border: #c5dfdc;
+  --cp-info-text: #0c5955;
+  --cp-info-bg: #e4f0ee;
+  --cp-info-border: #b2d6d1;
 
   /* Elevation */
-  --cp-shadow-xs: 0 1px 2px rgba(19, 37, 42, 0.04);
+  --cp-shadow-xs: 0 1px 2px rgba(15, 34, 39, 0.05);
   --cp-shadow-sm:
-    0 1px 2px rgba(19, 37, 42, 0.04),
-    0 4px 12px -2px rgba(19, 37, 42, 0.04);
+    0 1px 2px rgba(15, 34, 39, 0.05),
+    0 4px 14px -2px rgba(15, 34, 39, 0.06);
   --cp-shadow-md:
-    0 1px 3px rgba(19, 37, 42, 0.05),
-    0 12px 28px -8px rgba(19, 37, 42, 0.08);
+    0 1px 3px rgba(15, 34, 39, 0.06),
+    0 12px 28px -8px rgba(15, 34, 39, 0.1);
   --cp-shadow-lg:
-    0 2px 6px rgba(19, 37, 42, 0.05),
-    0 20px 44px -12px rgba(19, 37, 42, 0.1);
+    0 2px 6px rgba(15, 34, 39, 0.06),
+    0 20px 44px -12px rgba(15, 34, 39, 0.13);
 
   /* Radii */
   --cp-radius-xs: 6px;

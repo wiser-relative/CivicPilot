@@ -1,4 +1,5 @@
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+const GEMINI_API_KEY = 'AQ.Ab8RN6Lhv1WYbxQYo1jbpU-bBVsyjQEMz2sGJgaOsGzg8xqVDA';
 
 // Free-tier multimodal Gemini models suited for fast vision + structured reasoning
 const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
@@ -226,7 +227,7 @@ async function callGeminiModel({ model, apiKey, imagePayload, details }) {
 }
 
 export async function analyzeCivicIssue({ file, details }) {
-  const apiKey = import.meta.env.VITE_GEMINI_API_KEY?.trim();
+  const apiKey = GEMINI_API_KEY.trim();
   if (!apiKey) {
     throw new Error(
       'Report processing service is currently unavailable. Please try again later.'

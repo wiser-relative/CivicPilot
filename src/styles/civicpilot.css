@@ -3,10 +3,17 @@
 ========================================= */
 
 .cp-app {
+  position: relative;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   background-color: var(--cp-canvas);
+  background-image:
+    radial-gradient(62% 48% at 6% 4%, rgba(12, 110, 102, 0.16) 0%, rgba(12, 110, 102, 0.04) 50%, transparent 78%),
+    radial-gradient(48% 42% at 92% 11%, rgba(29, 78, 138, 0.11) 0%, rgba(29, 78, 138, 0.03) 48%, transparent 74%),
+    radial-gradient(54% 46% at 78% 52%, rgba(180, 115, 38, 0.085) 0%, transparent 70%),
+    radial-gradient(58% 44% at 14% 78%, rgba(15, 118, 110, 0.11) 0%, transparent 72%),
+    radial-gradient(45% 40% at 88% 96%, rgba(19, 37, 42, 0.075) 0%, transparent 70%);
 }
 
 .cp-main {
@@ -23,7 +30,7 @@
   top: 0;
   z-index: 50;
   height: var(--cp-nav-height);
-  background-color: rgba(248, 248, 246, 0.86);
+  background-color: rgba(245, 247, 246, 0.78);
   border-bottom: 1px solid var(--cp-border);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -70,7 +77,7 @@
   gap: 4px;
   padding: 4px;
   border-radius: var(--cp-radius-pill);
-  background-color: rgba(20, 24, 28, 0.04);
+  background-color: rgba(15, 34, 39, 0.055);
   border: 1px solid var(--cp-border-subtle);
 }
 
@@ -209,9 +216,10 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: var(--cp-radius-pill);
   background-color: var(--cp-accent-soft);
+  border: 1px solid var(--cp-info-border);
   color: var(--cp-accent);
   font-size: 0.75rem;
   font-weight: 600;
@@ -342,8 +350,8 @@
   min-height: 256px;
   padding: 36px 24px;
   border-radius: var(--cp-radius-lg);
-  border: 1.5px dashed rgba(20, 24, 28, 0.16);
-  background-color: var(--cp-canvas);
+  border: 1.5px dashed rgba(12, 89, 85, 0.28);
+  background: linear-gradient(180deg, #f5f9f8 0%, #ebf3f1 100%);
   cursor: pointer;
   transition:
     border-color var(--cp-dur-fast) var(--cp-ease-std),
@@ -353,7 +361,7 @@
 .cp-dropzone:hover,
 .cp-upload-panel.is-dragging .cp-dropzone {
   border-color: var(--cp-accent);
-  background-color: var(--cp-surface-tint);
+  background: linear-gradient(180deg, #edf6f4 0%, #e1efec 100%);
 }
 
 .cp-dropzone-icon {
@@ -715,7 +723,7 @@
 
 .cp-input::placeholder,
 .cp-textarea::placeholder {
-  color: var(--cp-text-tertiary);
+  color: var(--cp-text-placeholder);
 }
 
 .cp-input:focus,
@@ -1541,7 +1549,10 @@
 ========================================= */
 .cp-how-section {
   padding: 72px 0 88px;
-  background-color: var(--cp-surface);
+  background:
+    radial-gradient(46% 52% at 16% 18%, rgba(12, 110, 102, 0.09) 0%, transparent 72%),
+    radial-gradient(44% 50% at 88% 82%, rgba(180, 115, 38, 0.075) 0%, transparent 70%),
+    linear-gradient(168deg, rgba(255, 255, 255, 0.9) 0%, rgba(233, 243, 240, 0.82) 55%, rgba(243, 240, 232, 0.78) 100%);
   border-top: 1px solid var(--cp-border);
 }
 
@@ -1619,8 +1630,9 @@
 .cp-feature-panel {
   padding: 28px;
   border-radius: var(--cp-radius-lg);
-  background-color: var(--cp-canvas);
+  background-color: var(--cp-surface);
   border: 1px solid var(--cp-border);
+  box-shadow: var(--cp-shadow-sm);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1668,7 +1680,7 @@
 }
 
 .cp-preview-sheet {
-  background-color: var(--cp-surface);
+  background-color: var(--cp-canvas);
   border: 1px solid var(--cp-border);
   border-radius: var(--cp-radius-md);
   padding: 16px;
@@ -1720,8 +1732,9 @@
 .cp-closing-banner {
   padding: 32px 36px;
   border-radius: var(--cp-radius-lg);
-  background-color: var(--cp-ink);
+  background: linear-gradient(135deg, #0f2227 0%, #13353b 100%);
   color: var(--cp-text-inverse);
+  box-shadow: var(--cp-shadow-md);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1737,8 +1750,8 @@
 }
 
 .cp-closing-banner p {
-  color: rgba(255, 255, 255, 0.74);
-  font-size: 0.90625rem;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.9375rem;
   max-width: 500px;
 }
 
@@ -3305,7 +3318,10 @@
    10. FOOTER
 ========================================= */
 .cp-footer {
-  background-color: var(--cp-surface);
+  background:
+    radial-gradient(40% 90% at 15% 50%, rgba(12, 110, 102, 0.08) 0%, transparent 75%),
+    radial-gradient(35% 90% at 85% 50%, rgba(29, 78, 138, 0.06) 0%, transparent 75%),
+    rgba(238, 243, 242, 0.88);
   border-top: 1px solid var(--cp-border);
   padding: 36px 0 28px;
 }
